@@ -1,0 +1,22 @@
+{
+  "name": "stamp-adventure",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0",
+    "@fontsource/nunito": "5.3.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0",
+    "jsqr": "1.4.0",
+    "qrcode.react": "4.2.0"
+  }
+}

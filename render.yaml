@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: stamp-adventure
+    runtime: node
+    region: singapore
+    plan: starter
+    buildCommand: node --version
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: adventure-data
+      mountPath: /var/data
+      sizeGB: 1
