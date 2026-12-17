@@ -52,7 +52,20 @@ createServer(async(req,res)=>{
  res.setHeader('Set-Cookie','stamp='+key+'; HttpOnly; Path=/; SameSite=Lax; Max-Age=43200'+(process.env.RENDER?'; Secure':''))
  return redirect('/admin')
  }
- const result=await POST(new Request(url,{method:'POST',body,headers:{'content-type':req.headers['content-type']||'','x-stamp':req.headers['x-stamp']||''}}),admin)
+ // Keep the original event passport if browser local storage alone is lost.
+ let payload=body
+ if(req.headers['content-type']?.startsWith('application/json')){
+  const b=JSON.parse(body.toString())
+  if(b.op==='guest'&&/^[a-f0-9-]{36}$/.test(b.id)&&/^[a-f0-9-]{36}$/.test(b.device)){
+   const name='passport_'+b.id
+   const saved=req.headers.cookie?.split(/; */).find(v=>v.startsWith(name+'='))?.slice(name.length+1)
+   if(saved&&/^[a-f0-9-]{36}$/.test(saved)){
+    b.device=saved
+    payload=Buffer.from(JSON.stringify(b))
+   }else res.setHeader('Set-Cookie',name+'='+b.device+'; HttpOnly; Path=/api; SameSite=Lax; Max-Age=2592000'+(process.env.RENDER?'; Secure':''))
+  }
+ }
+ const result=await POST(new Request(url,{method:'POST',body:payload,headers:{'content-type':req.headers['content-type']||'','x-stamp':req.headers['x-stamp']||''}}),admin)
  return end(result.status,await result.text(),'application/json')
  }catch{if(!res.headersSent)end(500,'Request failed')}
 }).listen(Number(process.env.PORT||3000),'0.0.0.0',function(){console.log('Listening on '+this.address().port)})
