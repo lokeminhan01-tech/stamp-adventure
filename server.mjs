@@ -22,13 +22,22 @@ createServer(async(req,res)=>{
  if(p==='/logout'){sessions.delete(token);return redirect('/admin')}
  if(req.method==='GET'&&(p==='/'||p==='/admin')){
  if(url.searchParams.has('id')||admin)return end(200,client,'text/html')
+ res.setHeader('Referrer-Policy','same-origin')
  return end(200,html+'<main style="max-width:470px"><form class="box" method="post" action="/login"><h2>Stamp Adventure</h2><p>Event organiser sign-in</p><input type="password" name="password" autocomplete="current-password" placeholder="Admin password" required><button>Sign in</button></form></main>','text/html')
  }
  if(p!=='/api'&&p!=='/login')return end(404)
  if(req.method==='GET'&&p==='/api'){
  const r=await GET(new Request(url));return end(r.status,Buffer.from(await r.arrayBuffer()),r.headers.get('content-type')||'text/plain')
  }
- if(req.method!=='POST'||(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host))return end(403)
+ if(req.method!=='POST')return end(405)
+ // A form submitted with no-referrer can have a literal "null" Origin.
+ // Only accept that fallback when the browser confirms a same-origin login.
+ const origin=req.headers.origin
+ const sameSiteLogin=p==='/login'&&origin==='null'&&req.headers['sec-fetch-site']==='same-origin'
+ const matchesHost=origin==='https://'+req.headers.host||(!process.env.RENDER&&origin==='http://'+req.headers.host)
+ if(origin!==undefined&&!sameSiteLogin&&!matchesHost){
+  return end(403,'Could not verify this request. Open /admin directly in your browser, refresh, and retry.')
+ }
  const chunks=[];let size=0
  for await(const chunk of req){size+=chunk.length;if(size>(p==='/login'?4096:5000000))return end(413);chunks.push(chunk)}
  const body=Buffer.concat(chunks)
